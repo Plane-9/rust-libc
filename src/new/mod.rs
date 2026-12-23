@@ -107,6 +107,9 @@ cfg_if! {
         pub(crate) use openbsd::*;
     } else if #[cfg(target_os = "qurt")] {
         pub mod qurt;
+    } else if #[cfg(target_os = "plane9")] {
+        mod plane9;
+        pub(crate) use plane9::*;
     } else if #[cfg(target_os = "redox")] {
         mod redox;
         // pub(crate) use redox::*;
