@@ -634,6 +634,14 @@ cfg_if! {
         #[link(name = "c")]
         #[link(name = "m")]
         extern "C" {}
+    } else if #[cfg(target_os = "plane9")] {
+        // libc.a also holds what is elsewhere in libm and libpthread.
+        #[cfg_attr(
+            feature = "rustc-dep-of-std",
+            link(name = "c", kind = "static", modifiers = "-bundle")
+        )]
+        #[cfg_attr(not(feature = "rustc-dep-of-std"), link(name = "c"))]
+        extern "C" {}
     } else if #[cfg(target_os = "redox")] {
         #[cfg_attr(
             feature = "rustc-dep-of-std",
@@ -2541,6 +2549,9 @@ cfg_if! {
     } else if #[cfg(target_os = "haiku")] {
         mod haiku;
         pub use self::haiku::*;
+    } else if #[cfg(target_os = "plane9")] {
+        mod plane9;
+        pub use self::plane9::*;
     } else if #[cfg(target_os = "redox")] {
         mod redox;
         pub use self::redox::*;
