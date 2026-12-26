@@ -23,9 +23,10 @@ pub type pthread_t = crate::uintptr_t;
 pub type pthread_key_t = c_uint;
 pub type pthread_once_t = u32;
 
-// Not provided by the C library; `unix/mod.rs` needs the names.
 pub type socklen_t = u32;
 pub type sa_family_t = u16;
+
+// Not provided by the C library; `unix/mod.rs` needs the names.
 pub type rlim_t = c_ulong;
 pub type fsblkcnt_t = c_ulong;
 pub type fsfilcnt_t = c_ulong;
@@ -137,7 +138,18 @@ s! {
 
     pub struct sockaddr_storage {
         pub ss_family: sa_family_t,
-        __ss_padding: Padding<[u8; 126]>,
+        __ss_padding: Padding<[u8; 118]>,
+        __ss_align: Padding<c_ulong>,
+    }
+
+    pub struct msghdr {
+        pub msg_name: *mut c_void,
+        pub msg_namelen: socklen_t,
+        pub msg_iov: *mut crate::iovec,
+        pub msg_iovlen: size_t,
+        pub msg_control: *mut c_void,
+        pub msg_controllen: size_t,
+        pub msg_flags: c_int,
     }
 
     pub struct addrinfo {
@@ -263,6 +275,7 @@ pub const O_APPEND: c_int = 16;
 pub const O_EXCL: c_int = 32;
 pub const O_CLOEXEC: c_int = 64;
 pub const O_ACCMODE: c_int = 3;
+pub const O_NONBLOCK: c_int = 2048;
 pub const F_DUPFD: c_int = 0;
 pub const F_GETFD: c_int = 1;
 pub const F_SETFD: c_int = 2;
@@ -278,6 +291,81 @@ pub const POLLHUP: c_short = 0x10;
 pub const POLLNVAL: c_short = 0x20;
 
 pub const FD_SETSIZE: usize = 1024;
+
+pub const AF_UNSPEC: c_int = 0;
+pub const AF_UNIX: c_int = 1;
+pub const AF_INET: c_int = 2;
+pub const AF_INET6: c_int = 10;
+pub const PF_UNSPEC: c_int = AF_UNSPEC;
+pub const PF_UNIX: c_int = AF_UNIX;
+pub const PF_INET: c_int = AF_INET;
+pub const PF_INET6: c_int = AF_INET6;
+pub const SOCK_STREAM: c_int = 1;
+pub const SOCK_DGRAM: c_int = 2;
+pub const SOCK_NONBLOCK: c_int = 0x800;
+pub const SOCK_CLOEXEC: c_int = 0x80000;
+pub const SOMAXCONN: c_int = 16;
+pub const SHUT_RD: c_int = 0;
+pub const SHUT_WR: c_int = 1;
+pub const SHUT_RDWR: c_int = 2;
+
+pub const SOL_SOCKET: c_int = 1;
+pub const SO_REUSEADDR: c_int = 2;
+pub const SO_TYPE: c_int = 3;
+pub const SO_ERROR: c_int = 4;
+pub const SO_BROADCAST: c_int = 6;
+pub const SO_SNDBUF: c_int = 7;
+pub const SO_RCVBUF: c_int = 8;
+pub const SO_KEEPALIVE: c_int = 9;
+pub const SO_LINGER: c_int = 13;
+pub const SO_RCVTIMEO: c_int = 20;
+pub const SO_SNDTIMEO: c_int = 21;
+pub const SO_ACCEPTCONN: c_int = 30;
+pub const TCP_NODELAY: c_int = 1;
+
+pub const MSG_OOB: c_int = 0x1;
+pub const MSG_PEEK: c_int = 0x2;
+pub const MSG_TRUNC: c_int = 0x20;
+pub const MSG_DONTWAIT: c_int = 0x40;
+pub const MSG_WAITALL: c_int = 0x100;
+pub const MSG_NOSIGNAL: c_int = 0x4000;
+
+// Not provided by the C library, which refuses them; std needs the names.
+pub const IP_TTL: c_int = 2;
+pub const IP_MULTICAST_TTL: c_int = 33;
+pub const IP_MULTICAST_LOOP: c_int = 34;
+pub const IP_ADD_MEMBERSHIP: c_int = 35;
+pub const IP_DROP_MEMBERSHIP: c_int = 36;
+pub const IPV6_UNICAST_HOPS: c_int = 16;
+pub const IPV6_MULTICAST_HOPS: c_int = 18;
+pub const IPV6_MULTICAST_LOOP: c_int = 19;
+pub const IPV6_ADD_MEMBERSHIP: c_int = 20;
+pub const IPV6_DROP_MEMBERSHIP: c_int = 21;
+pub const IPV6_V6ONLY: c_int = 26;
+
+pub const AI_PASSIVE: c_int = 0x01;
+pub const AI_CANONNAME: c_int = 0x02;
+pub const AI_NUMERICHOST: c_int = 0x04;
+pub const AI_V4MAPPED: c_int = 0x08;
+pub const AI_ALL: c_int = 0x10;
+pub const AI_ADDRCONFIG: c_int = 0x20;
+pub const AI_NUMERICSERV: c_int = 0x400;
+pub const NI_NUMERICHOST: c_int = 1;
+pub const NI_NUMERICSERV: c_int = 2;
+pub const NI_NOFQDN: c_int = 4;
+pub const NI_NAMEREQD: c_int = 8;
+pub const NI_DGRAM: c_int = 16;
+pub const NI_MAXHOST: size_t = 1025;
+pub const EAI_BADFLAGS: c_int = -1;
+pub const EAI_NONAME: c_int = -2;
+pub const EAI_AGAIN: c_int = -3;
+pub const EAI_FAIL: c_int = -4;
+pub const EAI_FAMILY: c_int = -6;
+pub const EAI_SOCKTYPE: c_int = -7;
+pub const EAI_SERVICE: c_int = -8;
+pub const EAI_MEMORY: c_int = -10;
+pub const EAI_SYSTEM: c_int = -11;
+pub const EAI_OVERFLOW: c_int = -12;
 
 pub const WNOHANG: c_int = 1;
 pub const WUNTRACED: c_int = 2;
@@ -516,6 +604,42 @@ extern "C" {
     pub fn clock_gettime(clk_id: clockid_t, tp: *mut crate::timespec) -> c_int;
     pub fn clock_getres(clk_id: clockid_t, tp: *mut crate::timespec) -> c_int;
     pub fn gettimeofday(tp: *mut crate::timeval, tz: *mut c_void) -> c_int;
+
+    pub fn bind(socket: c_int, address: *const sockaddr, address_len: socklen_t) -> c_int;
+    pub fn accept4(
+        socket: c_int,
+        address: *mut sockaddr,
+        address_len: *mut socklen_t,
+        flags: c_int,
+    ) -> c_int;
+    pub fn getsockopt(
+        socket: c_int,
+        level: c_int,
+        name: c_int,
+        value: *mut c_void,
+        option_len: *mut socklen_t,
+    ) -> c_int;
+    pub fn recvfrom(
+        socket: c_int,
+        buf: *mut c_void,
+        len: size_t,
+        flags: c_int,
+        address: *mut sockaddr,
+        address_len: *mut socklen_t,
+    ) -> ssize_t;
+    pub fn recvmsg(socket: c_int, msg: *mut msghdr, flags: c_int) -> ssize_t;
+    pub fn sendmsg(socket: c_int, msg: *const msghdr, flags: c_int) -> ssize_t;
+    pub fn getnameinfo(
+        address: *const sockaddr,
+        address_len: socklen_t,
+        host: *mut c_char,
+        host_len: socklen_t,
+        service: *mut c_char,
+        service_len: socklen_t,
+        flags: c_int,
+    ) -> c_int;
+    pub fn readv(fd: c_int, iov: *const crate::iovec, count: c_int) -> ssize_t;
+    pub fn writev(fd: c_int, iov: *const crate::iovec, count: c_int) -> ssize_t;
 
     pub fn sched_yield() -> c_int;
     pub fn pthread_create(
